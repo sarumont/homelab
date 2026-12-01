@@ -19,15 +19,29 @@ fi
 systemctl daemon-reload
 mount -a
 
-# Configure static routes
+%{ if length(static_routes) > 0 ~}
+# Configure static routes via a systemd unit; Proxmox regenerates
+# /etc/network/interfaces on container start, so routes added there are lost.
+cat > /etc/systemd/system/static-routes.service << 'UNIT'
+[Unit]
+Description=Static routes
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
 %{ for route in static_routes ~}
-if ! ip route show ${route.destination} | grep -q 'via ${route.gateway}'; then
-  ip route add ${route.destination} via ${route.gateway}
-fi
-if ! grep -q '${route.destination} via ${route.gateway}' /etc/network/interfaces; then
-  echo "  up ip route add ${route.destination} via ${route.gateway}" >> /etc/network/interfaces
-fi
+ExecStart=ip route replace ${route.destination} via ${route.gateway}
 %{ endfor ~}
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable static-routes.service
+systemctl restart static-routes.service
+%{ endif ~}
 
 # Setup SSH keypair for backup destinations
 mkdir -p /root/.ssh
@@ -41,6 +55,8 @@ cat > /root/.ssh/config << 'SSHCONFIG'
 Host *
   StrictHostKeyChecking no
   UserKnownHostsFile /dev/null
+  ServerAliveInterval 30
+  ServerAliveCountMax 4
 SSHCONFIG
 chmod 600 /root/.ssh/config
 
