@@ -8,6 +8,18 @@ locals {
     for i, net in var.networks : "ipconfig${i}" =>
       net.gateway != "" ? "ip=${net.ip},gw=${net.gateway}" : "ip=${net.ip}"
   }
+
+  install_docker  = var.docker_compose_content != null
+  compose_content = local.install_docker ? var.docker_compose_content : ""
+
+  setup_script = templatefile("${path.module}/templates/setup.sh.tftpl", {
+    timezone          = var.timezone
+    nfs_mounts        = var.nfs_mounts
+    directories       = var.directories
+    sysctl_settings   = var.sysctl_settings
+    install_intel_gpu = var.install_intel_gpu
+    install_docker    = local.install_docker
+  })
 }
 
 resource "proxmox_vm_qemu" "vm" {
@@ -110,16 +122,10 @@ resource "null_resource" "provision" {
   depends_on = [proxmox_vm_qemu.vm]
 
   triggers = {
-    vm_id            = proxmox_vm_qemu.vm.id
-    compose_sha      = sha256(var.docker_compose_content)
-    env_sha          = sha256(jsonencode(var.env_vars))
-    setup_sha = sha256(templatefile("${path.module}/templates/setup.sh.tftpl", {
-      timezone           = var.timezone
-      nfs_mounts         = var.nfs_mounts
-      directories        = var.directories
-      sysctl_settings    = var.sysctl_settings
-      install_intel_gpu  = var.install_intel_gpu
-    }))
+    vm_id       = proxmox_vm_qemu.vm.id
+    compose_sha = sha256(local.compose_content)
+    env_sha     = sha256(jsonencode(var.env_vars))
+    setup_sha   = sha256(local.setup_script)
   }
 
   connection {
@@ -128,16 +134,10 @@ resource "null_resource" "provision" {
     host = local.primary_ip
   }
 
-  # 1. Push and run setup script
+  # Push and run setup script
   provisioner "file" {
     destination = "/tmp/setup.sh"
-    content = templatefile("${path.module}/templates/setup.sh.tftpl", {
-      timezone           = var.timezone
-      nfs_mounts         = var.nfs_mounts
-      directories        = var.directories
-      sysctl_settings    = var.sysctl_settings
-      install_intel_gpu  = var.install_intel_gpu
-    })
+    content     = local.setup_script
   }
 
   provisioner "remote-exec" {
@@ -148,10 +148,35 @@ resource "null_resource" "provision" {
     ]
   }
 
-  # 2. Push docker-compose.yml
+  # Reboot to load any new kernel/firmware (e.g. Intel GPU drivers)
+  provisioner "remote-exec" {
+    inline = ["sudo shutdown -r +1 || true"]
+  }
+}
+
+# Skipped entirely when docker_compose_content is null.
+resource "null_resource" "deploy" {
+  count      = local.install_docker ? 1 : 0
+  depends_on = [null_resource.provision]
+
+  triggers = {
+    vm_id       = proxmox_vm_qemu.vm.id
+    compose_sha = sha256(local.compose_content)
+    env_sha     = sha256(jsonencode(var.env_vars))
+    setup_sha   = sha256(local.setup_script)
+  }
+
+  connection {
+    type    = "ssh"
+    user    = var.user
+    host    = local.primary_ip
+    timeout = "5m"
+  }
+
+  # 1. Push docker-compose.yml
   provisioner "file" {
     destination = "/tmp/docker-compose.yml"
-    content     = var.docker_compose_content
+    content     = local.compose_content
   }
 
   provisioner "remote-exec" {
@@ -160,7 +185,7 @@ resource "null_resource" "provision" {
     ]
   }
 
-  # 3. Push .env (even if empty, to clear stale vars)
+  # 2. Push .env (even if empty, to clear stale vars)
   provisioner "file" {
     destination = "/tmp/docker.env"
     content     = join("\n", [for k, v in var.env_vars : "${k}=${v}"])
@@ -173,35 +198,7 @@ resource "null_resource" "provision" {
     ]
   }
 
-  # Reboot to load any new kernel/firmware (e.g. Intel GPU drivers)
-  provisioner "remote-exec" {
-    inline = ["sudo shutdown -r +1 || true"]
-  }
-}
-
-resource "null_resource" "deploy" {
-  depends_on = [null_resource.provision]
-
-  triggers = {
-    vm_id       = proxmox_vm_qemu.vm.id
-    compose_sha = sha256(var.docker_compose_content)
-    env_sha     = sha256(jsonencode(var.env_vars))
-    setup_sha = sha256(templatefile("${path.module}/templates/setup.sh.tftpl", {
-      timezone           = var.timezone
-      nfs_mounts         = var.nfs_mounts
-      directories        = var.directories
-      sysctl_settings    = var.sysctl_settings
-      install_intel_gpu  = var.install_intel_gpu
-    }))
-  }
-
-  connection {
-    type    = "ssh"
-    user    = var.user
-    host    = local.primary_ip
-    timeout = "5m"
-  }
-
+  # 3. Start the stack
   provisioner "remote-exec" {
     inline = [
       "cd /opt/docker && sudo docker compose up -d --remove-orphans",

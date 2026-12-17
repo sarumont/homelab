@@ -115,8 +115,9 @@ variable "sysctl_settings" {
 }
 
 variable "docker_compose_content" {
-  description = "Full docker-compose.yml content to deploy."
+  description = "Full docker-compose.yml content to deploy. Null skips Docker entirely (no install, no compose/.env push, no deploy; env_vars ignored) for VMs whose workload is installed another way. Choose at creation: nulling it on an existing VM does not uninstall Docker or stop containers."
   type        = string
+  default     = null
 }
 
 variable "env_vars" {

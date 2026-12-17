@@ -20,10 +20,12 @@ if ! dpkg -s qemu-guest-agent &>/dev/null 2>&1; then
 fi
 systemctl enable --now qemu-guest-agent
 
+%{ if install_docker ~}
 # Install Docker (idempotent)
 if ! command -v docker &>/dev/null; then
   curl -fsSL https://get.docker.com | sh
 fi
+%{ endif ~}
 
 # NFS client
 if ! dpkg -s nfs-common &>/dev/null 2>&1; then
@@ -39,6 +41,7 @@ if ! grep -q '${mount.server}:${mount.path} ${mount.mount_point}' /etc/fstab; th
 fi
 %{ endfor ~}
 %{ if length(nfs_mounts) > 0 ~}
+%{ if install_docker ~}
 # docker.service only waits on network-online.target, the same target
 # an fstab _netdev NFS mount waits on - nothing orders it after the
 # mount actually completing, so a container with a bind-mount under
@@ -51,6 +54,7 @@ cat > /etc/systemd/system/docker.service.d/wait-for-nfs.conf <<EOF
 [Unit]
 RequiresMountsFor=%{ for mount in nfs_mounts }${mount.mount_point} %{ endfor }
 EOF
+%{ endif ~}
 systemctl daemon-reload
 mount -a
 %{ endif ~}
@@ -67,7 +71,9 @@ echo 'SUBSYSTEM=="drm", MODE="0666"' | tee -a /etc/udev/rules.d/99-gpu-mode.rule
 udevadm control --reload-rules && udevadm trigger
 %{ endif ~}
 
+%{ if install_docker ~}
 # Docker workdir
 mkdir -p /opt/docker
+%{ endif ~}
 
 echo "docker_vm setup complete."
