@@ -73,41 +73,13 @@ You will have to map the device as a resource to be able to use this Terraform m
 
 ## VM Image
 
-Since most of the guides ([1](https://techbythenerd.com/posts/creating-an-ubuntu-cloud-image-in-proxmox/), [2](https://www.norocketscience.at/blog/terraform/deploy-proxmox-virtual-machines-using-cloud-init)) I have been referencing use Ubuntu, I stuck with the Ubuntu Cloud images for this install. To prep a template, you must basically do this:
+Since most of the guides ([1](https://techbythenerd.com/posts/creating-an-ubuntu-cloud-image-in-proxmox/), [2](https://www.norocketscience.at/blog/terraform/deploy-proxmox-virtual-machines-using-cloud-init)) I have been referencing use Ubuntu, I stuck with the Ubuntu Cloud images for this install. To build a template, pipe [`scripts/build-node-template.sh`](./scripts/build-node-template.sh) to a Proxmox host with an unused VMID and the Ubuntu codename and version:
 
 ```sh
-# install guestfs-tools
-sudo apt update -y && sudo apt install libguestfs-tools -y
-
-export VMID=9003
-export TEMPLATE_NAME=ubuntu-2604-cloudinit-guesttools
-export SOURCE_IMAGE=resolute-server-cloudimg-amd64.img
-export DEST_IMAGE=ubuntu-resolute-raccoon-2604-cloudinit-guesttools.img
-export TEMPLATE_STORAGE=templates # could be local-lvm
-
-# fetch the cloudinit image
-wget https://cloud-images.ubuntu.com/resolute/current/$SOURCE_IMAGE
-cp $SOURCE_IMAGE $DEST_IMAGE
-
-# add guest tools to the template
-virt-customize -a $DEST_IMAGE \
-    --install qemu-guest-agent,nfs-common \
-    --run-command 'systemctl enable qemu-guest-agent.service'
-
-qm create $VMID --name "${TEMPLATE_NAME}" --memory 1024 --net0 virtio,bridge=vmbr0
-qm importdisk $VMID $DEST_IMAGE $TEMPLATE_STORAGE
-qm set $VMID --scsihw virtio-scsi-pci --scsi0 ${TEMPLATE_STORAGE}:${VMID}/vm-${VMID}-disk-0.raw
-qm set $VMID --ide2 ${TEMPLATE_STORAGE}:cloudinit
-qm set $VMID --boot c --bootdisk scsi0
-qm set $VMID --serial0 socket --vga serial0
-qm set $VMID --ipconfig0 ip=dhcp
-qm set $VMID --agent enabled=1
-qm resize $VMID scsi0 15G
-qm template $VMID
-
-# optionally clean up
-rm $SOURCE_IMAGE $DEST_IMAGE
+ssh root@<pve-host> bash -s -- 9003 resolute 2604 < scripts/build-node-template.sh
 ```
+
+This creates a template named `ubuntu-2604-cloudinit-guesttools`. The template is stored on `templates`; edit `TEMPLATE_STORAGE` in the script to use different (file-based) storage.
 
 ## iGPU DKMS module
 
