@@ -1,7 +1,33 @@
 #!/bin/bash
 set -euo pipefail
 echo "$(date '+%Y-%m-%d %H:%M:%S') Starting ${name} backup..."
+%{ if length(age_recipients) > 0 ~}
+# Encrypt new source files into a staging dir and copy that instead, so
+# only ciphertext leaves this box. Files changed in the last 10 minutes
+# may still be being written, so they wait for the next run.
+src=${source}
+staging=/var/lib/rsync-backup/${name}
+mkdir -p "$staging"
+find "$staging" -type f -name '*.age.tmp' -delete
+cd "$src"
+find . -type f -mmin +10 -print0 | while IFS= read -r -d '' f; do
+  out="$staging/$f.age"
+  [ -e "$out" ] && continue
+  mkdir -p "$(dirname "$out")"
+  age%{ for r in age_recipients } -r ${r}%{ endfor } -o "$out.tmp" "$f"
+  mv "$out.tmp" "$out"
+done
+# Drop staged files whose source is gone, so staging follows the source's
+# retention. The destination keeps them unless flags include --delete.
+cd "$staging"
+find . -type f -name '*.age' -print0 | while IFS= read -r -d '' f; do
+  [ -e "$src/$${f%.age}" ] || rm -f "$f"
+done
+find . -mindepth 1 -type d -empty -delete
+rsync ${flags}%{ if length(exclude_patterns) > 0 } --exclude-from=/etc/rsync-excludes/${name}%{ endif } "$staging/" ${destination}
+%{ else ~}
 rsync ${flags}%{ if length(exclude_patterns) > 0 } --exclude-from=/etc/rsync-excludes/${name}%{ endif } ${source} ${destination}
+%{ endif ~}
 echo "$(date '+%Y-%m-%d %H:%M:%S') ${name} backup complete."
 %{ if push_url != "" ~}
 wget -q -T 10 -t 3 -O /dev/null "${push_url}"

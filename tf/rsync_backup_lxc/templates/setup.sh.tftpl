@@ -7,7 +7,7 @@ echo "${timezone}" > /etc/timezone
 
 # Install required packages
 apt-get update
-apt-get install -y rsync nfs-common
+apt-get install -y rsync nfs-common age
 
 # Setup NFS mounts (idempotent)
 %{ for mount in nfs_mounts ~}
