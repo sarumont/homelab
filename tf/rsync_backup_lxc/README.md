@@ -7,7 +7,7 @@ Terraform module that creates a Proxmox LXC container provisioned for scheduled 
 1. Generates an ed25519 SSH keypair for the container to authenticate to backup destinations
 2. Creates a privileged Proxmox LXC container with NFS mount support
 3. Provisions the container via SSH:
-   - Installs `rsync` and `nfs-common`
+   - Installs `rsync`, `nfs-common` and `age`
    - Mounts NFS shares (added to `/etc/fstab`)
    - Writes the generated SSH private key for outbound backup connections
    - Configures SSH client (`StrictHostKeyChecking no`)
@@ -58,6 +58,25 @@ module "rsync_backup" {
 }
 ```
 
+### Encrypted jobs
+
+Set `age_recipients` on a job to copy only ciphertext. Each run encrypts new source files into `/var/lib/rsync-backup/<name>/` (skipping files changed in the last 10 minutes), drops staged files whose source is gone, then rsyncs the staging dir. Without `--delete` in `flags`, the destination keeps files after the source prunes them.
+
+```hcl
+    {
+      name           = "db-offsite"
+      source         = "/mnt/db-backups/"
+      destination    = "backup-host:/backups/db/"
+      flags          = "-a"
+      schedule       = "*-*-* 04:00:00"
+      age_recipients = ["age1..."]
+    },
+```
+
+Use X25519 (`age1...`) recipients. Plugin recipients such as `age1yubikey...` need their plugin installed, which this module doesn't do.
+
+The setup script re-runs whenever its rendered content changes, so job changes reach an existing container on the next apply.
+
 ## Prerequisites
 
 Download a Debian LXC template on the target Proxmox node:
@@ -89,7 +108,7 @@ This module uses `proxmox`, `tls`, `null`, and `random` providers. When called v
 | `authorized_keys_file` | Path to public keys file for root SSH access | `string` | — |
 | `ssh_private_key_file` | Path to private key for Terraform provisioning | `string` | — |
 | `nfs_mounts` | NFS shares to mount (`server`, `path`, `mount_point`) | `list(object)` | — |
-| `rsync_jobs` | Backup job definitions (`name`, `source`, `destination`, `flags`, `schedule`, `exclude_patterns`) | `list(object)` | — |
+| `rsync_jobs` | Backup job definitions (`name`, `source`, `destination`, `flags`, `schedule`, `exclude_patterns`, `push_url`, `age_recipients`) | `list(object)` | — |
 
 ## Outputs
 

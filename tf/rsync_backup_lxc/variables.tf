@@ -114,5 +114,8 @@ variable "rsync_jobs" {
     schedule         = string
     exclude_patterns = optional(list(string), [])
     push_url         = optional(string, "")
+    # If set, files are age-encrypted to these recipients before they're
+    # copied, so only ciphertext reaches the destination
+    age_recipients = optional(list(string), [])
   }))
 }

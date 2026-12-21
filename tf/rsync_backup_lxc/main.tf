@@ -12,6 +12,7 @@ locals {
         flags            = job.flags
         exclude_patterns = job.exclude_patterns
         push_url         = job.push_url
+        age_recipients   = job.age_recipients
       }))
       service_b64 = base64encode(templatefile("${path.module}/templates/backup.service.tftpl", {
         name = job.name
@@ -23,6 +24,14 @@ locals {
       excludes_b64 = length(job.exclude_patterns) > 0 ? base64encode(join("\n", job.exclude_patterns)) : ""
     }
   ]
+
+  setup_script = templatefile("${path.module}/templates/setup.sh.tftpl", {
+    timezone               = var.timezone
+    nfs_mounts             = var.nfs_mounts
+    static_routes          = var.static_routes
+    backup_configs         = local.backup_configs
+    backup_ssh_private_key = tls_private_key.backup_ssh.private_key_openssh
+  })
 }
 
 resource "tls_private_key" "backup_ssh" {
@@ -97,6 +106,8 @@ resource "null_resource" "provision" {
 
   triggers = {
     lxc_id = proxmox_lxc.backup.id
+    # re-provision when jobs, mounts or routes change
+    setup_sha = sha256(local.setup_script)
   }
 
   connection {
@@ -108,13 +119,7 @@ resource "null_resource" "provision" {
 
   provisioner "file" {
     destination = "/tmp/setup.sh"
-    content = templatefile("${path.module}/templates/setup.sh.tftpl", {
-      timezone               = var.timezone
-      nfs_mounts             = var.nfs_mounts
-      static_routes          = var.static_routes
-      backup_configs         = local.backup_configs
-      backup_ssh_private_key = tls_private_key.backup_ssh.private_key_openssh
-    })
+    content     = local.setup_script
   }
 
   provisioner "remote-exec" {
