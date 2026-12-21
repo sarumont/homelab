@@ -60,16 +60,26 @@ module "rsync_backup" {
 
 ### Encrypted jobs
 
-Set `age_recipients` on a job to copy only ciphertext. Each run encrypts new source files into `/var/lib/rsync-backup/<name>/` (skipping files changed in the last 10 minutes), drops staged files whose source is gone, then rsyncs the staging dir. Without `--delete` in `flags`, the destination keeps files after the source prunes them.
+Set `age_recipients` on a job to copy only ciphertext. Each run:
+
+1. Encrypts source files from the last `age_retention_days` days (default 30) into `/var/lib/rsync-backup/<name>/`, skipping files changed in the last 10 minutes and files or dirs matching `exclude_patterns`. Staged files keep their source's mtime.
+2. Drops staged files older than `age_retention_days`, whether or not the source still has them.
+3. Rsyncs the staging dir.
+
+With `--delete` in `flags`, the destination holds the same `age_retention_days` window, and a deletion at the source doesn't reach it until the file ages out. Size the container's disk for that window per encrypted job.
+
+In encrypted jobs, `exclude_patterns` are matched against file and directory names by `find -name`, so keep them to plain names or globs without `/`.
 
 ```hcl
     {
-      name           = "db-offsite"
-      source         = "/mnt/db-backups/"
-      destination    = "backup-host:/backups/db/"
-      flags          = "-a"
-      schedule       = "*-*-* 04:00:00"
-      age_recipients = ["age1..."]
+      name               = "db-offsite"
+      source             = "/mnt/db-backups/"
+      destination        = "backup-host:/backups/db/"
+      flags              = "-a --delete"
+      schedule           = "*-*-* 04:00:00"
+      age_recipients     = ["age1..."]
+      age_retention_days = 30
+      exclude_patterns   = ["scratch"]
     },
 ```
 

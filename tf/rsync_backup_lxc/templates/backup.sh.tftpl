@@ -2,28 +2,28 @@
 set -euo pipefail
 echo "$(date '+%Y-%m-%d %H:%M:%S') Starting ${name} backup..."
 %{ if length(age_recipients) > 0 ~}
-# Encrypt new source files into a staging dir and copy that instead, so
-# only ciphertext leaves this box. Files changed in the last 10 minutes
-# may still be being written, so they wait for the next run.
+# Encrypt source files from the last ${age_retention_days} days into a staging
+# dir and copy that instead, so only ciphertext leaves this box. Files
+# changed in the last 10 minutes may still be being written, so they wait
+# for the next run. Staged files keep their source's mtime.
 src=${source}
 staging=/var/lib/rsync-backup/${name}
 mkdir -p "$staging"
 find "$staging" -type f -name '*.age.tmp' -delete
 cd "$src"
-find . -type f -mmin +10 -print0 | while IFS= read -r -d '' f; do
+find .%{ if length(exclude_patterns) > 0 } \(%{ for i, p in exclude_patterns }%{ if i > 0 } -o%{ endif } -name '${p}'%{ endfor } \) -prune -o%{ endif } -type f -mmin +10 -mtime -${age_retention_days} -print0 | while IFS= read -r -d '' f; do
   out="$staging/$f.age"
   [ -e "$out" ] && continue
   mkdir -p "$(dirname "$out")"
   age%{ for r in age_recipients } -r ${r}%{ endfor } -o "$out.tmp" "$f"
+  touch -r "$f" "$out.tmp"
   mv "$out.tmp" "$out"
 done
-# Drop staged files whose source is gone, so staging follows the source's
-# retention. The destination keeps them unless flags include --delete.
-cd "$staging"
-find . -type f -name '*.age' -print0 | while IFS= read -r -d '' f; do
-  [ -e "$src/$${f%.age}" ] || rm -f "$f"
-done
-find . -mindepth 1 -type d -empty -delete
+# Staging keeps ${age_retention_days} days whatever the source does, so a
+# deletion at the source doesn't reach the destination early. With
+# --delete in flags, the destination keeps exactly what staging has.
+find "$staging" -type f -name '*.age' -mtime +${age_retention_days} -delete
+find "$staging" -mindepth 1 -type d -empty -delete
 rsync ${flags}%{ if length(exclude_patterns) > 0 } --exclude-from=/etc/rsync-excludes/${name}%{ endif } "$staging/" ${destination}
 %{ else ~}
 rsync ${flags}%{ if length(exclude_patterns) > 0 } --exclude-from=/etc/rsync-excludes/${name}%{ endif } ${source} ${destination}

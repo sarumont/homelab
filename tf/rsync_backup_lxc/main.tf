@@ -6,13 +6,14 @@ locals {
       name         = job.name
       has_excludes = length(job.exclude_patterns) > 0
       script_b64 = base64encode(templatefile("${path.module}/templates/backup.sh.tftpl", {
-        name             = job.name
-        source           = job.source
-        destination      = job.destination
-        flags            = job.flags
-        exclude_patterns = job.exclude_patterns
-        push_url         = job.push_url
-        age_recipients   = job.age_recipients
+        name               = job.name
+        source             = job.source
+        destination        = job.destination
+        flags              = job.flags
+        exclude_patterns   = job.exclude_patterns
+        push_url           = job.push_url
+        age_recipients     = job.age_recipients
+        age_retention_days = job.age_retention_days
       }))
       service_b64 = base64encode(templatefile("${path.module}/templates/backup.service.tftpl", {
         name = job.name
