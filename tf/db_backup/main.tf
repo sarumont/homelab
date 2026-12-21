@@ -5,9 +5,13 @@ locals {
   commands = { for k, v in var.backups : k =>
     join(" && ", compact([
       "mkdir -p /backup/${v.namespace}",
+      # Dump to a file, then gzip it. A `dump | gzip` pipe only reports
+      # gzip's status, and the images' /bin/sh may lack pipefail
+      "f=/backup/${v.namespace}/${k}-$(date +%Y%m%d-%H%M%S).sql",
       v.db_type == "postgres"
-      ? "PGPASSWORD=\"$DB_PASSWORD\" pg_dumpall -h ${v.db_host} -p ${v.db_port} -U \"$DB_USER\" | gzip > /backup/${v.namespace}/${k}-$(date +%Y%m%d-%H%M%S).sql.gz"
-      : "mysqldump -h ${v.db_host} -P ${v.db_port} -u \"$DB_USER\" -p\"$DB_PASSWORD\" --all-databases | gzip > /backup/${v.namespace}/${k}-$(date +%Y%m%d-%H%M%S).sql.gz",
+      ? "{ PGPASSWORD=\"$DB_PASSWORD\" pg_dumpall -h ${v.db_host} -p ${v.db_port} -U \"$DB_USER\" > \"$f\" || { rm -f \"$f\"; false; }; }"
+      : "{ mysqldump -h ${v.db_host} -P ${v.db_port} -u \"$DB_USER\" -p\"$DB_PASSWORD\" --all-databases > \"$f\" || { rm -f \"$f\"; false; }; }",
+      "gzip \"$f\"",
       "find /backup/${v.namespace} -name '${k}-*.sql.gz' -mtime +${var.retention_days} -delete",
       v.push_url != "" && v.db_type == "mariadb" ? "apt-get update -qq > /dev/null 2>&1 && apt-get install -y -qq wget > /dev/null 2>&1 && wget -q -T 10 -t 3 -O /dev/null \"$PUSH_URL\"" : "",
       v.push_url != "" && v.db_type != "mariadb" ? "wget -q -T 10 -t 3 -O /dev/null \"$PUSH_URL\"" : "",
