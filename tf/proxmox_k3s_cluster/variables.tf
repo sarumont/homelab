@@ -57,9 +57,13 @@ variable "proxmox_resource_pool" {
 
 variable "support_node_settings" {
   type = object({
-    proxmox_node   = string,
+    // nodes the VM may run on; it stays where it is if live-migrated
+    // between them, and a random one is picked on creation
+    proxmox_nodes  = list(string),
     cores          = optional(number, 2),
     sockets        = optional(number, 1),
+    // "host" only live-migrates between identical CPUs
+    cpu_type       = optional(string, "host"),
     balloon        = optional(number, 1024),
     memory         = optional(number, 4096),
     storage_id     = optional(string, "local-lvm"),
@@ -70,6 +74,22 @@ variable "support_node_settings" {
     network_bridge = optional(string, "vmbr0"),
     network_tag    = optional(number, 0), 
   })
+}
+
+variable "support_node_backup_share" {
+  description = <<EOF
+NFS share (host:/path) the support node dumps the k3s database to daily,
+under k3s/. Empty skips setting it up; it does not remove an existing timer.
+EOF
+  type        = string
+  default     = ""
+}
+
+variable "support_node_backup_push_url" {
+  description = "Uptime Kuma push URL hit after each successful k3s database dump."
+  type        = string
+  default     = ""
+  sensitive   = true
 }
 
 variable "node_pools" {

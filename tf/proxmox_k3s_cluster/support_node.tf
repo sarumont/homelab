@@ -15,8 +15,8 @@ resource "proxmox_vm_qemu" "k3s-support" {
   depends_on = [
     proxmox_pool.k3s-resource-pool,
   ]
-  target_node = var.support_node_settings.proxmox_node
-  name        = join("-", [var.cluster_name, "support"])
+  target_nodes = var.support_node_settings.proxmox_nodes
+  name         = join("-", [var.cluster_name, "support"])
 
   clone = var.node_template
 
@@ -33,6 +33,7 @@ resource "proxmox_vm_qemu" "k3s-support" {
   cpu {
     cores   = var.support_node_settings.cores
     sockets = var.support_node_settings.sockets
+    type    = var.support_node_settings.cpu_type
   }
   serial {
     id = 0
@@ -129,6 +130,13 @@ resource "null_resource" "k3s_nginx_config" {
     node_ips = join(", ", local.node_ips)
   }
 
+  lifecycle {
+    # a rebuilt VM comes up with nginx's stock config. Not a vmid/id
+    # trigger: a rebuild may reuse the vmid, and id includes the node, so
+    # it changes after a live migration
+    replace_triggered_by = [proxmox_vm_qemu.k3s-support]
+  }
+
   connection {
     type = "ssh"
     user = var.support_node_settings.user
@@ -149,6 +157,73 @@ resource "null_resource" "k3s_nginx_config" {
     inline = [
       "sudo mv /tmp/nginx.conf /etc/nginx/nginx.conf",
       "sudo systemctl restart nginx.service",
+    ]
+  }
+}
+
+locals {
+  k3s_db_backup_script = templatefile("${path.module}/config/k3s-db-backup.sh.tftpl", {
+    db_name  = var.support_node_settings.db_name
+    push_url = var.support_node_backup_push_url
+  })
+}
+
+# Daily dump of the k3s database to NFS, run on the support node itself so
+# it keeps going while k3s is down
+resource "null_resource" "k3s_db_backup" {
+  count = var.support_node_backup_share != "" ? 1 : 0
+
+  depends_on = [
+    proxmox_vm_qemu.k3s-support
+  ]
+
+  triggers = {
+    share   = var.support_node_backup_share
+    script  = sha256(local.k3s_db_backup_script)
+    service = filemd5("${path.module}/config/k3s-db-backup.service")
+    timer   = filemd5("${path.module}/config/k3s-db-backup.timer")
+  }
+
+  lifecycle {
+    replace_triggered_by = [proxmox_vm_qemu.k3s-support]
+  }
+
+  connection {
+    type = "ssh"
+    user = var.support_node_settings.user
+    host = local.support_node_ip
+  }
+
+  provisioner "file" {
+    destination = "/tmp/k3s-db-backup"
+    content     = local.k3s_db_backup_script
+  }
+
+  provisioner "file" {
+    destination = "/tmp/k3s-db-backup.service"
+    source      = "${path.module}/config/k3s-db-backup.service"
+  }
+
+  provisioner "file" {
+    destination = "/tmp/k3s-db-backup.timer"
+    source      = "${path.module}/config/k3s-db-backup.timer"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo apt-get update",
+      "sudo apt-get install -y nfs-common",
+      "sudo mkdir -p /mnt/backups",
+      "sudo umount /mnt/backups || true",
+      "sudo sed -i '\\| /mnt/backups |d' /etc/fstab",
+      "echo '${var.support_node_backup_share} /mnt/backups nfs defaults,_netdev,nofail 0 0' | sudo tee -a /etc/fstab",
+      "sudo systemctl daemon-reload",
+      "sudo mount /mnt/backups",
+      "sudo install -m 0700 -o root -g root /tmp/k3s-db-backup /usr/local/sbin/k3s-db-backup",
+      "sudo install -m 0644 -o root -g root /tmp/k3s-db-backup.service /tmp/k3s-db-backup.timer /etc/systemd/system/",
+      "rm /tmp/k3s-db-backup /tmp/k3s-db-backup.service /tmp/k3s-db-backup.timer",
+      "sudo systemctl daemon-reload",
+      "sudo systemctl enable --now k3s-db-backup.timer",
     ]
   }
 }

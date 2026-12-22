@@ -1,0 +1,8 @@
+[Unit]
+Description=Dump the k3s database to the NAS
+RequiresMountsFor=/mnt/backups
+After=mariadb.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/k3s-db-backup
