@@ -117,5 +117,8 @@ variable "rsync_jobs" {
     # If set, files are age-encrypted to these recipients before they're
     # copied, so only ciphertext reaches the destination
     age_recipients = optional(list(string), [])
+    # Encrypted jobs only: days of source files to encrypt and keep staged.
+    # Add --delete to flags to cap the destination at the same window
+    age_retention_days = optional(number, 30)
   }))
 }
