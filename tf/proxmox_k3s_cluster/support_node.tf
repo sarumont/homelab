@@ -131,10 +131,12 @@ resource "null_resource" "k3s_nginx_config" {
   }
 
   lifecycle {
-    # a rebuilt VM comes up with nginx's stock config. Not a vmid/id
-    # trigger: a rebuild may reuse the vmid, and id includes the node, so
-    # it changes after a live migration
-    replace_triggered_by = [proxmox_vm_qemu.k3s-support]
+    # a rebuilt VM comes up with nginx's stock config. vmid is unknown
+    # whenever the VM is replaced, even if the new VM reuses it, and stays
+    # put on in-place updates and live migrations (unlike id, which
+    # includes the node, and the whole resource, which has a perpetual
+    # in-place diff on startup settings)
+    replace_triggered_by = [proxmox_vm_qemu.k3s-support.vmid]
   }
 
   connection {
@@ -185,7 +187,7 @@ resource "null_resource" "k3s_db_backup" {
   }
 
   lifecycle {
-    replace_triggered_by = [proxmox_vm_qemu.k3s-support]
+    replace_triggered_by = [proxmox_vm_qemu.k3s-support.vmid]
   }
 
   connection {
