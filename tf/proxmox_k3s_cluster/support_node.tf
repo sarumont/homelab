@@ -213,8 +213,11 @@ resource "null_resource" "k3s_db_backup" {
 
   provisioner "remote-exec" {
     inline = [
-      "sudo apt-get update",
-      "sudo apt-get install -y nfs-common",
+      # inline runs as one script and only the last exit status counts
+      "set -e",
+      # a freshly booted VM may still be running apt-daily
+      "sudo apt-get -o DPkg::Lock::Timeout=300 update",
+      "sudo apt-get -o DPkg::Lock::Timeout=300 install -y nfs-common",
       "sudo mkdir -p /mnt/backups",
       "sudo umount /mnt/backups || true",
       "sudo sed -i '\\| /mnt/backups |d' /etc/fstab",

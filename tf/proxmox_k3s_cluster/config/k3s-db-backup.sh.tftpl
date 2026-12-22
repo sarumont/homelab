@@ -9,7 +9,8 @@ mkdir -p "$dir"
 f="$dir/${db_name}-$(date +%Y%m%d-%H%M%S).sql"
 mariadb-dump --single-transaction --databases ${db_name} > "$f" || { rm -f "$f"; exit 1; }
 gzip "$f"
-find "$dir" -name '${db_name}-*.sql.gz' -mtime +7 -delete
+# *.sql* also ages out a dump left behind by a failed gzip
+find "$dir" -name '${db_name}-*.sql*' -mtime +7 -delete
 %{ if push_url != "" ~}
 curl -fsS -m 10 --retry 3 -o /dev/null '${push_url}'
 %{ endif ~}
