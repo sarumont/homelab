@@ -52,7 +52,9 @@ main() {
     qm set "$vmid" --serial0 socket --vga serial0
     qm set "$vmid" --ipconfig0 ip=dhcp
     qm set "$vmid" --agent enabled=1
-    qm resize "$vmid" scsi0 15G
+    # no resize: keep the disk at the image's size. Clones set their own disk size, and the
+    # provider can't shrink a cloned disk (it swaps in a blank one), so a bigger template
+    # breaks every VM sized below it
     qm template "$vmid"
 }
 
