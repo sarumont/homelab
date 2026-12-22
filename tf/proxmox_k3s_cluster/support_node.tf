@@ -215,8 +215,10 @@ resource "null_resource" "k3s_db_backup" {
     inline = [
       # inline runs as one script and only the last exit status counts
       "set -e",
-      # a freshly booted VM may still be running apt-daily
-      "sudo apt-get -o DPkg::Lock::Timeout=300 update",
+      # a freshly booted VM may still be running apt-daily. update doesn't
+      # wait for the lists lock, so don't fail on it; install waits for the
+      # dpkg lock and fails if the lists are unusable
+      "sudo apt-get update || true",
       "sudo apt-get -o DPkg::Lock::Timeout=300 install -y nfs-common",
       "sudo mkdir -p /mnt/backups",
       "sudo umount /mnt/backups || true",
