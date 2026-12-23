@@ -23,8 +23,11 @@ WAIT_ONLINE_DROPIN=$'[Service]\nExecStart=\nExecStart=/usr/lib/systemd/systemd-n
 # Keep networking out of the initramfs. The stock dracut initrd runs systemd-networkd with
 # zzzz-dracut-default.network (DHCP on every NIC), so the links are up before cloud-init's rename,
 # which then fails ("busy"); netplan's Name=eth0 configs never match and the node keeps its DHCP
-# leases instead of its static IPs. Root is local, so the initrd needs no network.
-DRACUT_NO_NETWORK=$'omit_dracutmodules+=" systemd-networkd network network-legacy network-manager "\n'
+# leases instead of its static IPs. Root is local, so the initrd needs no network. dyn-netconf
+# writes the DHCP config; iscsi and nfs (network root) need the network modules, so they go too.
+DRACUT_NO_NETWORK=$'omit_dracutmodules+=" dyn-netconf systemd-networkd network network-legacy network-manager iscsi nfs "\n'
+# The image's root fs has too little free space for dracut's staging dir, so stage in a tmpfs.
+DRACUT_REGENERATE='mkdir -p /run/dracut-tmp && mount -t tmpfs -o size=1G tmpfs /run/dracut-tmp && { dracut --force --no-hostonly --tmpdir /run/dracut-tmp --regenerate-all; rc=$?; umount /run/dracut-tmp; exit $rc; }'
 # fail the build if any regenerated initrd still ships networkd
 DRACUT_CHECK='for f in /boot/initrd.img-*; do lsinitrd "$f" > /tmp/initrd.lst || exit 1; if grep -q "systemd/systemd-networkd$" /tmp/initrd.lst; then echo "$f still has networkd" >&2; exit 1; fi; done'
 
@@ -54,13 +57,14 @@ main() {
 
     wget -nv "https://cloud-images.ubuntu.com/${codename}/current/${image}"
 
-    virt-customize -a "$image" \
+    # extra appliance memory for the dracut tmpfs below
+    virt-customize -a "$image" --memsize 2048 \
         --install qemu-guest-agent,nfs-common \
         --run-command 'systemctl enable qemu-guest-agent.service' \
         --mkdir "$WAIT_ONLINE_DROPIN_DIR" \
         --write "${WAIT_ONLINE_DROPIN_DIR}/99-any.conf:${WAIT_ONLINE_DROPIN}" \
         --write "/etc/dracut.conf.d/90-no-network.conf:${DRACUT_NO_NETWORK}" \
-        --run-command 'dracut --force --no-hostonly --regenerate-all' \
+        --run-command "$DRACUT_REGENERATE" \
         --run-command "$DRACUT_CHECK"
 
     qm create "$vmid" --name "ubuntu-${version}-cloudinit-guesttools" --memory 1024 --net0 virtio,bridge=vmbr0
