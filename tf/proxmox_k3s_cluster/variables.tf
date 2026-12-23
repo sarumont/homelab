@@ -176,3 +176,17 @@ variable "nameserver" {
   type        = string
   description = "nameserver"
 }
+
+variable "k3s_version" {
+  description = <<EOF
+k3s release installed on new nodes (INSTALL_K3S_VERSION), e.g. v1.37.4+k3s1.
+Only read when a node is created, so changing it never replaces a node.
+Running nodes are upgraded in place by the system_upgrade_controller
+module's Plan; keep both on the same version.
+EOF
+  type        = string
+  validation {
+    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+\\+k3s[0-9]+$", var.k3s_version))
+    error_message = "The k3s_version value must be a k3s release tag such as v1.37.4+k3s1."
+  }
+}
