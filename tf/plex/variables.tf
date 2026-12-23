@@ -38,6 +38,15 @@ variable "nfs_volumes" {
   )
 }
 
+variable "shared_nfs" {
+  description = "NFS export for /shared (Plex's downloads temp dir); null keeps the chart's emptyDir"
+  type = object({
+    server = string,
+    path   = string,
+  })
+  default = null
+}
+
 variable "lb_pool" {
   description = "Name of the LoadBalancer pool to use"
 }

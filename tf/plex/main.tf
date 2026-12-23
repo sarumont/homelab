@@ -35,7 +35,16 @@ resource "helm_release" "plex" {
     [for idx, val in var.nfs_volumes : {
       name  = "persistence.${val.name}.server"
       value = "${val.server}"
-    }]
+    }],
+
+    # /shared is Plex's "Downloads temporary directory": converted
+    # downloads (tens of GB) land here. The chart default is a disk-backed
+    # emptyDir on the node's OS disk.
+    var.shared_nfs == null ? [] : [
+      { name = "persistence.shared.type", value = "nfs" },
+      { name = "persistence.shared.server", value = var.shared_nfs.server },
+      { name = "persistence.shared.path", value = var.shared_nfs.path },
+    ]
   )
 
   values = [
