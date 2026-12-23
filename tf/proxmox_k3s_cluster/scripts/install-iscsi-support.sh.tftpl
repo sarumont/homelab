@@ -1,4 +1,4 @@
-sudo apt-get install -y open-iscsi lsscsi sg3-utils multipath-tools scsitools
+sudo apt-get install -o DPkg::Lock::Timeout=600 -y open-iscsi lsscsi sg3-utils multipath-tools scsitools
 
 # Enable multipathing
 sudo tee /etc/multipath.conf <<-'EOF'
