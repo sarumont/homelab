@@ -1,0 +1,29 @@
+set -e
+
+# Longhorn needs open-iscsi (install-iscsi-support) and nfs-common (RWX
+# volumes, NFS backup targets)
+sudo apt-get update
+sudo apt-get install -y nfs-common
+
+%{ if longhorn_disk ~}
+# Dedicated Longhorn disk (scsi1). Format only if blank, so a re-run never
+# wipes replicas.
+LONGHORN_DISK=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+for i in $(seq 1 30); do [ -b "$LONGHORN_DISK" ] && break; sleep 2; done
+[ -b "$LONGHORN_DISK" ] || { echo "$LONGHORN_DISK never appeared" >&2; exit 1; }
+if ! sudo blkid -p "$LONGHORN_DISK" >/dev/null 2>&1; then
+  sudo mkfs.ext4 -L longhorn "$LONGHORN_DISK"
+fi
+sudo mkdir -p /var/lib/longhorn
+grep -q '^LABEL=longhorn ' /etc/fstab || echo 'LABEL=longhorn /var/lib/longhorn ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
+mountpoint -q /var/lib/longhorn || sudo mount /var/lib/longhorn
+
+# nofail keeps the node bootable if the disk is missing, but k3s must not
+# start then: Longhorn would write replicas to the root disk instead
+sudo mkdir -p /etc/systemd/system/k3s.service.d
+printf '[Unit]\nRequiresMountsFor=/var/lib/longhorn\n' | sudo tee /etc/systemd/system/k3s.service.d/longhorn-disk.conf
+sudo systemctl daemon-reload
+%{ endif ~}
+
+# vim: set ft=bash:

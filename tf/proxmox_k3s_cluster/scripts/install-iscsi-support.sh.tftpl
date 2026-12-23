@@ -6,6 +6,14 @@ defaults {
     user_friendly_names yes
     find_multipaths yes
 }
+# Longhorn attaches its volumes as local iSCSI disks (tgt: vendor IET,
+# product VIRTUAL-DISK); multipathd must not claim them
+blacklist {
+    device {
+        vendor "IET"
+        product "VIRTUAL-DISK"
+    }
+}
 EOF
 
 sudo systemctl enable --now multipathd.service

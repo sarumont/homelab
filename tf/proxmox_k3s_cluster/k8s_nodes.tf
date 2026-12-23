@@ -79,6 +79,17 @@ resource "proxmox_vm_qemu" "k3s-node" {
           size    = each.value.disk_size
         }
       }
+      dynamic "scsi1" {
+        for_each = each.value.longhorn_disk_size == null ? [] : [1]
+        content {
+          disk {
+            storage = each.value.storage_id
+            size    = each.value.longhorn_disk_size
+            discard = true
+            backup  = false # Longhorn replicates and backs up its own data
+          }
+        }
+      }
     }
     ide {
       ide1 {
@@ -155,6 +166,14 @@ resource "proxmox_vm_qemu" "k3s-node" {
   provisioner "remote-exec" {
     inline = [
       templatefile("${path.module}/scripts/install-iscsi-support.sh.tftpl", {})
+    ]
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      templatefile("${path.module}/scripts/install-longhorn-support.sh.tftpl", {
+        longhorn_disk = each.value.longhorn_disk_size != null
+      })
     ]
   }
 
