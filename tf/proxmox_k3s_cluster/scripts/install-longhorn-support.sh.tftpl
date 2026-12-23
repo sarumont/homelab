@@ -2,8 +2,8 @@ set -e
 
 # Longhorn needs open-iscsi (install-iscsi-support) and nfs-common (RWX
 # volumes, NFS backup targets)
-sudo apt-get update
-sudo apt-get install -y nfs-common
+sudo apt-get -o DPkg::Lock::Timeout=600 update
+sudo apt-get install -o DPkg::Lock::Timeout=600 -y nfs-common
 
 %{ if longhorn_disk ~}
 # Dedicated Longhorn disk (scsi1). Format only if blank, so a re-run never
