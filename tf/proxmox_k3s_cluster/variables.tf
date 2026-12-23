@@ -128,6 +128,9 @@ variable "node_pools" {
     storage_id     = optional(string, "local-lvm"),
     cloudinit_storage_id     = optional(string, "local-lvm"),
     disk_size      = optional(string, "20G"),
+    // dedicated Longhorn disk (scsi1 on storage_id), mounted at
+    // /var/lib/longhorn when the node is created; null for none
+    longhorn_disk_size = optional(string),
     user           = optional(string, "k3s"),
 
     networks       = list(object({

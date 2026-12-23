@@ -31,6 +31,10 @@ Module enabling detecting and allocating Intel GPUs as schedulable resources in 
 
 Module to deploy Plex Media Server, mounting media libraries via NFS.
 
+## longhorn
+
+Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` (1 replica, `strict-local`, for workloads such as CNPG that replicate themselves). Both use `Retain`. Expects each node's `/var/lib/longhorn` on a dedicated disk: set `longhorn_disk_size` on the `proxmox_k3s_cluster` node pools.
+
 # Usage
 
 My (private) IaC repo looks something like this:
