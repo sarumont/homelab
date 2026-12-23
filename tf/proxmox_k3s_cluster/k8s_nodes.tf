@@ -215,6 +215,13 @@ resource "null_resource" "k8s_node_cleanup" {
     node_name = proxmox_vm_qemu.k3s-node[each.key].name
   }
 
+  # Drain + delete the node whenever its VM is replaced, not only when the
+  # name changes. .id, not the whole resource: in-place VM updates must not
+  # drain. -target this resource (not the VM) to rebuild one node.
+  lifecycle {
+    replace_triggered_by = [proxmox_vm_qemu.k3s-node[each.key].id]
+  }
+
   provisioner "local-exec" {
     when    = destroy
     command = <<-EOT
