@@ -20,6 +20,14 @@ TEMPLATE_STORAGE=templates
 WAIT_ONLINE_DROPIN_DIR=/etc/systemd/system/systemd-networkd-wait-online.service.d
 WAIT_ONLINE_DROPIN=$'[Service]\nExecStart=\nExecStart=/usr/lib/systemd/systemd-networkd-wait-online --any -o routable --timeout=30\n'
 
+# Keep networking out of the initramfs. The stock dracut initrd runs systemd-networkd with
+# zzzz-dracut-default.network (DHCP on every NIC), so the links are up before cloud-init's rename,
+# which then fails ("busy"); netplan's Name=eth0 configs never match and the node keeps its DHCP
+# leases instead of its static IPs. Root is local, so the initrd needs no network.
+DRACUT_NO_NETWORK=$'omit_dracutmodules+=" systemd-networkd network network-legacy network-manager "\n'
+# fail the build if any regenerated initrd still ships networkd
+DRACUT_CHECK='for f in /boot/initrd.img-*; do lsinitrd "$f" > /tmp/initrd.lst || exit 1; if grep -q "systemd/systemd-networkd$" /tmp/initrd.lst; then echo "$f still has networkd" >&2; exit 1; fi; done'
+
 # wrapped in a function so bash reads the whole script before running any of it. Otherwise,
 # commands which read stdin could swallow the rest of the script when it is piped over ssh.
 main() {
@@ -50,7 +58,10 @@ main() {
         --install qemu-guest-agent,nfs-common \
         --run-command 'systemctl enable qemu-guest-agent.service' \
         --mkdir "$WAIT_ONLINE_DROPIN_DIR" \
-        --write "${WAIT_ONLINE_DROPIN_DIR}/99-any.conf:${WAIT_ONLINE_DROPIN}"
+        --write "${WAIT_ONLINE_DROPIN_DIR}/99-any.conf:${WAIT_ONLINE_DROPIN}" \
+        --write "/etc/dracut.conf.d/90-no-network.conf:${DRACUT_NO_NETWORK}" \
+        --run-command 'dracut --force --no-hostonly --regenerate-all' \
+        --run-command "$DRACUT_CHECK"
 
     qm create "$vmid" --name "ubuntu-${version}-cloudinit-guesttools" --memory 1024 --net0 virtio,bridge=vmbr0
     qm importdisk "$vmid" "$image" "$TEMPLATE_STORAGE"
