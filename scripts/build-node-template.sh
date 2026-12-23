@@ -14,6 +14,12 @@ set -euo pipefail
 # must be file-based storage: the disk path below does not apply to LVM
 TEMPLATE_STORAGE=templates
 
+# Wait for any one routable link, not every netplan-named one. cloud-init's eth0..N rename can
+# fail ("busy") on first boot, leaving ens18..; netplan's wait-online then waits on names that
+# never appear and times out after 2 minutes. 99- sorts after netplan's 10-netplan*.conf.
+WAIT_ONLINE_DROPIN_DIR=/etc/systemd/system/systemd-networkd-wait-online.service.d
+WAIT_ONLINE_DROPIN=$'[Service]\nExecStart=\nExecStart=/usr/lib/systemd/systemd-networkd-wait-online --any -o routable --timeout=30\n'
+
 # wrapped in a function so bash reads the whole script before running any of it. Otherwise,
 # commands which read stdin could swallow the rest of the script when it is piped over ssh.
 main() {
@@ -42,7 +48,9 @@ main() {
 
     virt-customize -a "$image" \
         --install qemu-guest-agent,nfs-common \
-        --run-command 'systemctl enable qemu-guest-agent.service'
+        --run-command 'systemctl enable qemu-guest-agent.service' \
+        --mkdir "$WAIT_ONLINE_DROPIN_DIR" \
+        --write "${WAIT_ONLINE_DROPIN_DIR}/99-any.conf:${WAIT_ONLINE_DROPIN}"
 
     qm create "$vmid" --name "ubuntu-${version}-cloudinit-guesttools" --memory 1024 --net0 virtio,bridge=vmbr0
     qm importdisk "$vmid" "$image" "$TEMPLATE_STORAGE"
