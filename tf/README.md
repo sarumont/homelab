@@ -33,7 +33,7 @@ Module to deploy Plex Media Server, mounting media libraries via NFS.
 
 ## longhorn
 
-Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` (1 replica, `strict-local`, for workloads such as CNPG that replicate themselves). Both use `Retain`. Expects each node's `/var/lib/longhorn` on a dedicated disk: set `longhorn_disk_size` on the `proxmox_k3s_cluster` node pools.
+Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` (1 replica, `strict-local`, for workloads such as CNPG that replicate themselves). Both use `Retain`. Expects every node's `/var/lib/longhorn` on a dedicated disk: set `longhorn_disk_size` on the `proxmox_k3s_cluster` node pools when the nodes are created. Only 10% of that disk is reserved, so a node without one would have Longhorn fill its root disk.
 
 # Usage
 
