@@ -20,6 +20,11 @@ defaultSettings:
   storageReservedPercentageForDefaultDisk: 10
   # let pods of a dead node's StatefulSets/Deployments reschedule elsewhere
   nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+  # Drains (reboots) must not block on longhorn-single volumes, whose only
+  # replica is always on the drained node. Allows the drain once that
+  # replica is stopped; the data stays on the node's disk. Rebuilding a
+  # node destroys that disk, so check that every volume is healthy first.
+  nodeDrainPolicy: allow-if-replica-is-stopped
 EOT
   ]
 }
