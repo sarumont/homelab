@@ -11,7 +11,7 @@ resource "helm_release" "kured" {
 configuration:
   # Reboot nodes that have /var/run/reboot-required (unattended-upgrades),
   # one at a time (concurrency 1, the chart default), every day in the window
-  timeZone: ""
+  timeZone: "${var.timezone}"
   startTime: "${var.start_time}"
   endTime: "${var.end_time}"
   # No drain timeout and no forced reboot: a drain blocked by a PDB keeps
@@ -19,7 +19,7 @@ configuration:
   forceReboot: false
   # Hold the lock this long after the rebooted node is uncordoned, so the
   # next node doesn't reboot while Longhorn is still rebuilding replicas
-  lockReleaseDelay: ""
+  lockReleaseDelay: "${var.lock_release_delay}"
 EOT
   ]
 }
