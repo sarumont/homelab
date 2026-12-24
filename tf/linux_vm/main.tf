@@ -41,6 +41,13 @@ resource "proxmox_vm_qemu" "vm" {
   serial {
     id = 0
   }
+  # The provider always reads this block back with -1 (PVE default);
+  # omitting it makes every plan show a spurious in-place update.
+  startup_shutdown {
+    order            = -1
+    shutdown_timeout = -1
+    startup_delay    = -1
+  }
 
   # Only relevant for UEFI boot - declaring this unconditionally for
   # seabios VMs (the default) caused terraform to want to add it to
