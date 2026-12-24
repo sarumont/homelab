@@ -50,3 +50,8 @@ variable "shared_nfs" {
 variable "lb_pool" {
   description = "Name of the LoadBalancer pool to use"
 }
+
+variable "config_size" {
+  description = "Size of the config PVC. Must match the live PVC: Helm can't shrink it."
+  default     = "100Gi"
+}

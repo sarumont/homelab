@@ -65,3 +65,8 @@ variable "dnsimple_record_ttl" {
   description = "TTL for DNS record"
   default = 3600
 }
+
+variable "config_size" {
+  description = "Size of the config PVC. Must match the live PVC: Helm can't shrink it."
+  default     = "100Gi"
+}
