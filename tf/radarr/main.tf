@@ -80,6 +80,7 @@ workload:
 persistence:
   config:
     storageClass: ${var.storage_class}
+    size: ${var.config_size}
 
 EOT
   ]

@@ -67,6 +67,7 @@ resources:
 persistence:
   config:
     storageClass: ${var.config_storage_class}
+    size: ${var.config_size}
   transcode:
     size: 4Gi
 EOT
