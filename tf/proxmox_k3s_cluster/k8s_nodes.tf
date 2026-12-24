@@ -83,7 +83,7 @@ resource "proxmox_vm_qemu" "k3s-node" {
         for_each = each.value.longhorn_disk_size == null ? [] : [1]
         content {
           disk {
-            storage = each.value.storage_id
+            storage = coalesce(each.value.longhorn_storage_id, each.value.storage_id)
             size    = each.value.longhorn_disk_size
             discard = true
             backup  = false # Longhorn replicates and backs up its own data

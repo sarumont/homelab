@@ -128,12 +128,16 @@ variable "node_pools" {
     storage_id     = optional(string, "local-lvm"),
     cloudinit_storage_id     = optional(string, "local-lvm"),
     disk_size      = optional(string, "20G"),
-    // dedicated Longhorn disk (scsi1 on storage_id), mounted at
+    // dedicated Longhorn disk (scsi1 on longhorn_storage_id), mounted at
     // /var/lib/longhorn when the node is created; null for none.
     // Set it at creation: on an existing node it attaches a disk nothing
     // formats (replace the node instead). Unsetting it deletes the disk
     // and every replica on it.
     longhorn_disk_size = optional(string),
+    // storage for the Longhorn disk; null means storage_id. To change it
+    // on a running node, move the disk first (qm disk move <vmid> scsi1
+    // <storage> --delete 1), then set this to match.
+    longhorn_storage_id = optional(string),
     user           = optional(string, "k3s"),
 
     networks       = list(object({
