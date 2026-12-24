@@ -185,6 +185,19 @@ resource "proxmox_vm_qemu" "k3s-node" {
     ]
   }
 
+  # unattended-upgrades also installs from -updates. Create-time only:
+  # existing nodes need the file copied by hand
+  provisioner "file" {
+    destination = "/tmp/52unattended-upgrades-local"
+    source      = "${path.module}/config/52unattended-upgrades-local"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo install -m 0644 -o root -g root /tmp/52unattended-upgrades-local /etc/apt/apt.conf.d/52unattended-upgrades-local",
+    ]
+  }
+
   # always reboot for good measure - 'automatic_reboot' above doesn't seem to do the trick
   provisioner "remote-exec" {
     inline = [
@@ -233,38 +246,5 @@ resource "null_resource" "k8s_node_cleanup" {
       kubectl delete csinode ${self.triggers.node_name} --ignore-not-found
       kubectl delete node ${self.triggers.node_name}
     EOT
-  }
-}
-
-# unattended-upgrades also installs from -updates. A null_resource, not a
-# create-time provisioner, so it reaches the nodes that already exist.
-resource "null_resource" "k8s_node_unattended_upgrades" {
-  for_each = local.mapped_cluster_nodes
-
-  depends_on = [proxmox_vm_qemu.k3s-node]
-
-  triggers = {
-    config = filemd5("${path.module}/config/52unattended-upgrades-local")
-  }
-
-  lifecycle {
-    replace_triggered_by = [proxmox_vm_qemu.k3s-node[each.key].id]
-  }
-
-  connection {
-    type = "ssh"
-    user = each.value.user
-    host = each.value.ip
-  }
-
-  provisioner "file" {
-    destination = "/tmp/52unattended-upgrades-local"
-    source      = "${path.module}/config/52unattended-upgrades-local"
-  }
-
-  provisioner "remote-exec" {
-    inline = [
-      "sudo install -m 0644 -o root -g root /tmp/52unattended-upgrades-local /etc/apt/apt.conf.d/52unattended-upgrades-local",
-    ]
   }
 }
