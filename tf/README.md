@@ -37,6 +37,13 @@ Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` 
 
 Node drain policy is `allow-if-replica-is-stopped`, so drains for reboots don't block on `longhorn-single` volumes. Replacing a node's VM deletes its Longhorn disk: before rebuilding a node, make sure every volume is `healthy` (a full replica on another node), and that self-replicating workloads on `longhorn-single` have an instance elsewhere.
 
+## kured
+
+[kured](https://kured.dev) in `kube-system`. It reboots nodes that have `/var/run/reboot-required` (written by unattended-upgrades), one node at a time, every day between `start_time` and `end_time` in `timezone`. Each node is cordoned and drained before its reboot.
+
+- No drain timeout and no forced reboot. If a PodDisruptionBudget blocks the drain (for example a single-instance CNPG cluster), the node stays cordoned and kured keeps the lock until someone fixes it. The drain doesn't stop at `end_time`.
+- After the rebooted node is uncordoned, kured keeps the lock for `lock_release_delay` (default `1h`). That gives Longhorn time to rebuild replicas before the next node reboots.
+
 # Usage
 
 My (private) IaC repo looks something like this:
