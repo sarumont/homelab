@@ -37,6 +37,10 @@ Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` 
 
 Node drain policy is `allow-if-replica-is-stopped`, so drains for reboots don't block on `longhorn-single` volumes. Replacing a node's VM deletes its Longhorn disk: before rebuilding a node, make sure every volume is `healthy` (a full replica on another node), and that self-replicating workloads on `longhorn-single` have an instance elsewhere.
 
+## uptimekuma_notifications
+
+Uptime Kuma notification channels: Home Assistant (a `notify` service, e.g. the mobile app) as the main one, and email as the fallback. Email is attached only to an HTTP monitor on Home Assistant itself, so you still hear about it when the main channel is down. Pass `home_assistant_notification_id` to `uptimekuma_push_monitors`' `notification_ids`. Secrets are write-only and never stored in state (needs OpenTofu 1.11+).
+
 # Usage
 
 My (private) IaC repo looks something like this:
