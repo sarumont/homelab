@@ -159,6 +159,7 @@ resource "proxmox_vm_qemu" "k3s-node" {
           password = random_password.k3s-master-db-password.result
         }]
         http_proxy  = var.http_proxy
+        k3s_version = var.k3s_version
       })
     ]
   }
