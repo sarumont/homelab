@@ -37,6 +37,12 @@ Longhorn with two StorageClasses: `longhorn` (2 replicas) and `longhorn-single` 
 
 Node drain policy is `allow-if-replica-is-stopped`, so drains for reboots don't block on `longhorn-single` volumes. Replacing a node's VM deletes its Longhorn disk: before rebuilding a node, make sure every volume is `healthy` (a full replica on another node), and that self-replicating workloads on `longhorn-single` have an instance elsewhere.
 
+## system_upgrade_controller
+
+[system-upgrade-controller](https://github.com/rancher/system-upgrade-controller) (release manifests) and a `k3s-server` Plan that upgrades every server node to `k3s_version` in place, one node at a time: cordon, drain (PDBs respected), swap the k3s binary, restart k3s. Keep `k3s_version` equal to `proxmox_k3s_cluster`'s, which pins what new nodes install. Downgrades fail the Plan; don't skip minor versions.
+
+The job drains before it compares binaries, so creating the Plan at the running version still drains each node once (without restarting k3s). Apply it in a quiet window.
+
 # Usage
 
 My (private) IaC repo looks something like this:

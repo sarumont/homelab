@@ -6,10 +6,24 @@ locals {
 # of this repo are immutable)
 data "http" "crd" {
   url = "${local.release_url}/crd.yaml"
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "No crd.yaml in system-upgrade-controller ${var.controller_version}."
+    }
+  }
 }
 
 data "http" "controller" {
   url = "${local.release_url}/system-upgrade-controller.yaml"
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "No system-upgrade-controller.yaml in system-upgrade-controller ${var.controller_version}."
+    }
+  }
 }
 
 data "kubectl_file_documents" "crd" {
@@ -74,6 +88,8 @@ resource "kubectl_manifest" "server_plan" {
         }]
       }
       serviceAccountName = "system-upgrade"
+      # node pools may set taints; every server still has to be upgraded
+      tolerations = [{ operator = "Exists" }]
       # Drain plus upgrade; the controller's default is 900s. A drain that
       # times out (e.g. Longhorn or CNPG still rebuilding from the previous
       # node) fails the job, which is retried.
