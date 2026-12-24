@@ -185,6 +185,19 @@ resource "proxmox_vm_qemu" "k3s-node" {
     ]
   }
 
+  # unattended-upgrades also installs from -updates. Create-time only:
+  # existing nodes need the file copied by hand
+  provisioner "file" {
+    destination = "/tmp/52unattended-upgrades-local"
+    source      = "${path.module}/config/52unattended-upgrades-local"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo install -m 0644 -o root -g root /tmp/52unattended-upgrades-local /etc/apt/apt.conf.d/52unattended-upgrades-local",
+    ]
+  }
+
   # always reboot for good measure - 'automatic_reboot' above doesn't seem to do the trick
   provisioner "remote-exec" {
     inline = [
