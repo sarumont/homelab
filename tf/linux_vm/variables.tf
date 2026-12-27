@@ -1,6 +1,18 @@
 variable "proxmox_node" {
-  description = "Target Proxmox node for the VM."
+  description = "Target Proxmox node for the VM. Set this or proxmox_nodes."
   type        = string
+  default     = null
+}
+
+variable "proxmox_nodes" {
+  description = "Proxmox nodes the VM may live on. It's created on one of them and may migrate between them. Overrides proxmox_node."
+  type        = list(string)
+  default     = null
+
+  validation {
+    condition     = var.proxmox_nodes == null ? var.proxmox_node != null : length(var.proxmox_nodes) > 0
+    error_message = "Set proxmox_node, or a non-empty proxmox_nodes."
+  }
 }
 
 variable "hostname" {

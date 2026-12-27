@@ -23,8 +23,9 @@ locals {
 }
 
 resource "proxmox_vm_qemu" "vm" {
-  target_node = var.proxmox_node
-  name        = var.hostname
+  target_node  = var.proxmox_nodes == null ? var.proxmox_node : null
+  target_nodes = var.proxmox_nodes
+  name         = var.hostname
 
   clone = var.template
 
