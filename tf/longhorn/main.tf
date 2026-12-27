@@ -25,8 +25,35 @@ defaultSettings:
   # replica is stopped; the data stays on the node's disk. Rebuilding a
   # node destroys that disk, so check that every volume is healthy first.
   nodeDrainPolicy: allow-if-replica-is-stopped
+defaultBackupStore:
+  backupTarget: ${var.backup_target == null ? "~" : var.backup_target}
 EOT
   ]
+}
+
+# Backs up every volume not assigned to another recurring-job group.
+# kubectl_manifest, not kubernetes_manifest: the latter needs the CRD at
+# plan time, which a fresh cluster doesn't have yet.
+resource "kubectl_manifest" "backup_job" {
+  count           = var.backup_target == null ? 0 : 1
+  depends_on      = [helm_release.longhorn]
+  validate_schema = false
+
+  yaml_body = yamlencode({
+    apiVersion = "longhorn.io/v1beta2"
+    kind       = "RecurringJob"
+    metadata = {
+      name      = "daily-backup"
+      namespace = "longhorn-system"
+    }
+    spec = {
+      task        = "backup"
+      cron        = var.backup_cron
+      retain      = var.backup_retain
+      concurrency = 1
+      groups      = ["default"]
+    }
+  })
 }
 
 # One replica, kept on the pod's node: for workloads that replicate

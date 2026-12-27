@@ -8,3 +8,21 @@ variable "default_class" {
   type        = bool
   default     = false
 }
+
+variable "backup_target" {
+  description = "Longhorn backup target, e.g. nfs://host:/path; null for none (also skips the backup job)"
+  type        = string
+  default     = null
+}
+
+variable "backup_cron" {
+  description = "Cron schedule for the daily volume backup"
+  type        = string
+  default     = "0 3 * * *"
+}
+
+variable "backup_retain" {
+  description = "Backups to keep per volume"
+  type        = number
+  default     = 7
+}
