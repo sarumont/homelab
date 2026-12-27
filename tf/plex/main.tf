@@ -60,7 +60,9 @@ service:
 resources: 
   requests: 
     gpu.intel.com/i915: "1" 
-    memory: 4Gi
+    # Measured ~500Mi while streaming (sarumont/infra#127); the limit
+    # leaves room for transcode spikes.
+    memory: 1Gi
   limits: 
     gpu.intel.com/i915: "1" 
     memory: 8Gi
