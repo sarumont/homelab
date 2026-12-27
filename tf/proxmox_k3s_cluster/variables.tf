@@ -180,3 +180,14 @@ variable "nameserver" {
   type        = string
   description = "nameserver"
 }
+
+variable "kubelet_args" {
+  description = "kubelet args written to each node's k3s config drop-in; k3s restarts when they change. Defaults reserve headroom for k3s/OS so a full node evicts pods instead of going NotReady."
+  type        = list(string)
+  default = [
+    "system-reserved=cpu=250m,memory=512Mi",
+    "kube-reserved=cpu=250m,memory=1Gi",
+    // replaces kubelet's whole default map: keep the other defaults
+    "eviction-hard=memory.available<500Mi,nodefs.available<10%,nodefs.inodesFree<5%,imagefs.available<15%,imagefs.inodesFree<5%",
+  ]
+}
