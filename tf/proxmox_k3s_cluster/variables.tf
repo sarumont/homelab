@@ -188,6 +188,6 @@ variable "kubelet_args" {
     "system-reserved=cpu=250m,memory=512Mi",
     "kube-reserved=cpu=250m,memory=1Gi",
     // replaces kubelet's whole default map: keep the other defaults
-    "eviction-hard=memory.available<500Mi,nodefs.available<10%,nodefs.inodesFree<5%,imagefs.available<15%",
+    "eviction-hard=memory.available<500Mi,nodefs.available<10%,nodefs.inodesFree<5%,imagefs.available<15%,imagefs.inodesFree<5%",
   ]
 }
