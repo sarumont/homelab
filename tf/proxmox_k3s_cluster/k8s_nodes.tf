@@ -235,3 +235,36 @@ resource "null_resource" "k8s_node_cleanup" {
     EOT
   }
 }
+
+# kubelet args live in a config drop-in rather than the install script so a
+# change reaches existing nodes without a rebuild
+resource "null_resource" "k3s_kubelet_config" {
+  for_each = local.mapped_cluster_nodes
+
+  triggers = {
+    kubelet_args = join(",", var.kubelet_args)
+  }
+
+  lifecycle {
+    replace_triggered_by = [proxmox_vm_qemu.k3s-node[each.key].id]
+  }
+
+  connection {
+    type = "ssh"
+    user = each.value.user
+    host = each.value.ip
+  }
+
+  provisioner "file" {
+    destination = "/tmp/50-kubelet.yaml"
+    content     = jsonencode({ "kubelet-arg" = var.kubelet_args })
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "sudo mkdir -p /etc/rancher/k3s/config.yaml.d",
+      "sudo mv /tmp/50-kubelet.yaml /etc/rancher/k3s/config.yaml.d/50-kubelet.yaml",
+      "sudo systemctl restart k3s",
+    ]
+  }
+}
