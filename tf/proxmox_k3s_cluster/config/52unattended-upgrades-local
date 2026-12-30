@@ -1,0 +1,5 @@
+// Managed by the proxmox_k3s_cluster module. Adds the -updates pocket to the
+// origins in 50unattended-upgrades; reopening the list appends to it.
+Unattended-Upgrade::Allowed-Origins {
+	"${distro_id}:${distro_codename}-updates";
+};
