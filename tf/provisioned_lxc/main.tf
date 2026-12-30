@@ -35,7 +35,7 @@ resource "proxmox_lxc" "container" {
   ssh_public_keys = file(var.authorized_keys_file)
 
   # A key change forces replacement of the container; keys are only
-  # applied at creation and changed by hand afterwards.
+  # applied at creation; later changes are pushed by authorized_keys.tf.
   lifecycle {
     ignore_changes = [ssh_public_keys]
   }

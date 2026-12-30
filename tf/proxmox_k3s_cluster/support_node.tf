@@ -83,7 +83,7 @@ resource "proxmox_vm_qemu" "k3s-support" {
   nameserver = var.nameserver
 
   # Keys are only applied at creation; changing them on a live VM is
-  # done by hand, not by re-running cloud-init.
+  # pushed over SSH (authorized_keys.tf), not by re-running cloud-init.
   lifecycle {
     ignore_changes = [sshkeys]
   }
