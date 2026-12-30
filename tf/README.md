@@ -54,6 +54,8 @@ Uptime Kuma notification channels: Home Assistant (a `notify` service, e.g. the 
 
 The job drains before it compares binaries, so creating the Plan at the running version still drains each node once (without restarting k3s). Apply it in a quiet window.
 
+It doesn't share `kured`'s lock: if kured drains one node while the Plan drains the other, both are cordoned. Apply outside kured's reboot window, with no node already `SchedulingDisabled`.
+
 # Usage
 
 My (private) IaC repo looks something like this:
