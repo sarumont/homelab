@@ -67,6 +67,13 @@ resource "proxmox_vm_qemu" "k3s-node" {
   serial {
     id = 0
   }
+  # The provider always reads this block back with -1 (PVE default);
+  # omitting it makes every plan show a spurious in-place update.
+  startup_shutdown {
+    order            = -1
+    shutdown_timeout = -1
+    startup_delay    = -1
+  }
   efidisk {
     efitype = "4m"
     storage = each.value.storage_id
@@ -136,6 +143,12 @@ resource "proxmox_vm_qemu" "k3s-node" {
   ipconfig3  = each.value.subnet3 == null ? null : "ip=${each.value.subnet3.ip}/${each.value.subnet3.bits}"
   sshkeys    = file(var.authorized_keys_file)
   nameserver = var.nameserver
+
+  # Keys are only applied at creation; changing them on a live VM is
+  # done by hand, not by re-running cloud-init.
+  lifecycle {
+    ignore_changes = [sshkeys]
+  }
 
   connection {
     type    = "ssh"

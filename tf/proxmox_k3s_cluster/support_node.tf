@@ -38,6 +38,13 @@ resource "proxmox_vm_qemu" "k3s-support" {
   serial {
     id = 0
   }
+  # The provider always reads this block back with -1 (PVE default);
+  # omitting it makes every plan show a spurious in-place update.
+  startup_shutdown {
+    order            = -1
+    shutdown_timeout = -1
+    startup_delay    = -1
+  }
   disks {
     scsi {
       scsi0 {
@@ -74,6 +81,12 @@ resource "proxmox_vm_qemu" "k3s-support" {
   ipconfig0 = "ip=${local.support_node_ip}/${local.lan_subnet_cidr_bitnum},gw=${var.network_gateway}"
   sshkeys = file(var.authorized_keys_file)
   nameserver = var.nameserver
+
+  # Keys are only applied at creation; changing them on a live VM is
+  # done by hand, not by re-running cloud-init.
+  lifecycle {
+    ignore_changes = [sshkeys]
+  }
 
   connection {
     type = "ssh"
