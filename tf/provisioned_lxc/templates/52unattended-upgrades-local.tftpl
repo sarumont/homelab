@@ -1,0 +1,11 @@
+// Managed by the provisioned_lxc module. Adds the -updates suite to the
+// origins in 50unattended-upgrades (Debian); reopening the list appends to it.
+Unattended-Upgrade::Origins-Pattern {
+	"origin=Debian,codename=$${distro_codename}-updates";
+};
+%{ if auto_reboot_time != null ~}
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "${auto_reboot_time}";
+%{ else ~}
+Unattended-Upgrade::Automatic-Reboot "false";
+%{ endif ~}

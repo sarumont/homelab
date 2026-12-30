@@ -101,3 +101,14 @@ variable "setup_script" {
   type        = string
   default     = ""
 }
+
+variable "auto_reboot_time" {
+  description = "Time (HH:MM, guest timezone) unattended-upgrades reboots the guest at when an upgrade needs a reboot (/var/run/reboot-required). null: never reboot automatically."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.auto_reboot_time == null || can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]$", var.auto_reboot_time))
+    error_message = "auto_reboot_time must be HH:MM (24h) or null."
+  }
+}
