@@ -1,0 +1,11 @@
+// Managed by the linux_vm module. Adds the -updates pocket to the origins in
+// 50unattended-upgrades (Ubuntu); reopening the list appends to it.
+Unattended-Upgrade::Allowed-Origins {
+	"$${distro_id}:$${distro_codename}-updates";
+};
+%{ if auto_reboot_time != null ~}
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "${auto_reboot_time}";
+%{ else ~}
+Unattended-Upgrade::Automatic-Reboot "false";
+%{ endif ~}

@@ -14,6 +14,7 @@ Terraform module that creates a Proxmox LXC container provisioned for scheduled 
    - For each rsync job: writes a backup script, systemd service, and systemd timer
    - Writes exclude files for jobs that define `exclude_patterns`
    - Enables and starts all timers
+4. Installs and enables `unattended-upgrades`, with Debian's `-updates` suite, rebooting at `auto_reboot_time` when an upgrade needs it
 
 ## Usage
 
@@ -119,6 +120,7 @@ This module uses `proxmox`, `tls`, `null`, and `random` providers. When called v
 | `ssh_private_key_file` | Path to private key for Terraform provisioning | `string` | — |
 | `nfs_mounts` | NFS shares to mount (`server`, `path`, `mount_point`) | `list(object)` | — |
 | `rsync_jobs` | Backup job definitions (`name`, `source`, `destination`, `flags`, `schedule`, `exclude_patterns`, `push_url`, `age_recipients`) | `list(object)` | — |
+| `auto_reboot_time` | `HH:MM` unattended-upgrades reboots at when an upgrade needs it; `null` never reboots | `string` | `null` |
 
 ## Outputs
 
