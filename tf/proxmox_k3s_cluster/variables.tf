@@ -73,10 +73,17 @@ variable "support_node_settings" {
     db_user        = optional(string, "k3s"),
     network_bridge = optional(string, "vmbr0"),
     network_tag    = optional(number, 0),
-    // MariaDB innodb_buffer_pool_size, set on VM creation only. About twice
-    // the kine table (120M after an OPTIMIZE TABLE). At 512M, mariadbd was
-    // OOM-killed three times in a day on a 2 GiB VM (sarumont/infra#127)
+    // MariaDB settings for kine, applied on VM creation only
+    // (sarumont/infra#127). The only clients are the k3s servers.
+    // innodb_buffer_pool_size: about twice the kine table (120M after an
+    // OPTIMIZE TABLE). At 512M, mariadbd was OOM-killed three times in a day
+    // on a 2 GiB VM
     db_buffer_pool = optional(string, "256M"),
+    // max_connections: a write burst exhausted the stock 151
+    db_max_connections = optional(number, 300),
+    // max_connect_errors: the stock 100 blocked a crash-looping server's
+    // host until a manual flush-hosts
+    db_max_connect_errors = optional(number, 100000),
   })
 }
 
