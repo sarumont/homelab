@@ -17,10 +17,12 @@ resource "null_resource" "unattended_upgrades" {
     conf_sha = sha256(local.unattended_upgrades_conf)
   }
 
+  # timeout: on a new VM, provision's pending reboot blocks non-root SSH
   connection {
-    type = "ssh"
-    user = var.user
-    host = local.primary_ip
+    type    = "ssh"
+    user    = var.user
+    host    = local.primary_ip
+    timeout = "5m"
   }
 
   provisioner "file" {
