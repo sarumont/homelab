@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "intel_gpu_ns" {
+resource "kubernetes_namespace_v1" "intel_gpu_ns" {
   metadata {
     name = "intel-gpu"
   }
@@ -9,7 +9,7 @@ resource "helm_release" "intel_device_plugins_operator" {
   repository = "https://intel.github.io/helm-charts/"
   chart      = "intel-device-plugins-operator"
   version    = var.operator_chart_version
-  namespace  = kubernetes_namespace.intel_gpu_ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.intel_gpu_ns.metadata.0.name
 }
 
 resource "helm_release" "intel_device_plugins_gpu" {
@@ -17,7 +17,7 @@ resource "helm_release" "intel_device_plugins_gpu" {
   repository = "https://intel.github.io/helm-charts/"
   chart      = "intel-device-plugins-gpu"
   version    = var.device_plugins_chart_version
-  namespace  = kubernetes_namespace.intel_gpu_ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.intel_gpu_ns.metadata.0.name
 
   set = concat(
     [
@@ -35,4 +35,9 @@ resource "helm_release" "intel_device_plugins_gpu" {
       }
     ]
   )
+}
+
+moved {
+  from = kubernetes_namespace.intel_gpu_ns
+  to   = kubernetes_namespace_v1.intel_gpu_ns
 }

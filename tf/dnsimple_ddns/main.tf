@@ -1,4 +1,4 @@
-resource "kubernetes_secret" "dnsimple_creds" {
+resource "kubernetes_secret_v1" "dnsimple_creds" {
   metadata {
     name = "dnsimple-creds"
   }
@@ -34,7 +34,7 @@ resource "kubernetes_cron_job_v1" "dnsimple_ddns" {
               image   = "docker.io/sarumont/dddns:v0.1.2"
               env_from { 
                 secret_ref { 
-                    name = kubernetes_secret.dnsimple_creds.metadata.0.name
+                    name = kubernetes_secret_v1.dnsimple_creds.metadata.0.name
                 }
               }
             }
@@ -43,4 +43,19 @@ resource "kubernetes_cron_job_v1" "dnsimple_ddns" {
       }
     }
   }
+}
+
+# kubernetes_secret has no moved support to _v1: forget the old address and
+# adopt the existing object at the new one.
+removed {
+  from = kubernetes_secret.dnsimple_creds
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+import {
+  to = kubernetes_secret_v1.dnsimple_creds
+  id = "default/dnsimple-creds"
 }

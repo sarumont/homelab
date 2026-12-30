@@ -1,5 +1,5 @@
 # Nginx ingress
-resource "kubernetes_namespace" "democratic_csi" {
+resource "kubernetes_namespace_v1" "democratic_csi" {
   metadata {
     name = "democratic-csi"
   }
@@ -10,7 +10,7 @@ resource "helm_release" "democratic_csi_iscsi" {
   repository = "https://democratic-csi.github.io/charts/"
   chart      = "democratic-csi"
   version    = var.democratic_csi_chart_version
-  namespace  = kubernetes_namespace.democratic_csi.metadata.0.name
+  namespace  = kubernetes_namespace_v1.democratic_csi.metadata.0.name
 
   values = [
 <<EOT
@@ -99,4 +99,9 @@ ${var.truenas_private_key}
       extentAvailThreshold: 0
 EOT
   ]
+}
+
+moved {
+  from = kubernetes_namespace.democratic_csi
+  to   = kubernetes_namespace_v1.democratic_csi
 }

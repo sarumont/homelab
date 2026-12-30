@@ -26,7 +26,7 @@ resource "mysql_grant" "db_grant" {
   privileges = ["ALL"]
 }
 
-resource "kubernetes_namespace" "ns" {
+resource "kubernetes_namespace_v1" "ns" {
   metadata {
     name = var.namespace
   }
@@ -46,7 +46,7 @@ resource "helm_release" "photoprism" {
   repository = "https://sarumont.github.io/homelab"
   chart      = "photoprism"
   version    = var.chart_version
-  namespace  = kubernetes_namespace.ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.ns.metadata.0.name
 
   set = concat(
     [for idx, val in var.ingress_hosts : {
@@ -122,4 +122,9 @@ resources:
     memory: ${var.memory_limit}
 EOT
   ]
+}
+
+moved {
+  from = kubernetes_namespace.ns
+  to   = kubernetes_namespace_v1.ns
 }
