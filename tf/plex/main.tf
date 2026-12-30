@@ -100,18 +100,3 @@ moved {
   from = kubernetes_namespace.ns
   to   = kubernetes_namespace_v1.ns
 }
-
-# kubernetes_service has no moved support to _v1: forget the old address and
-# adopt the existing object at the new one.
-removed {
-  from = kubernetes_service.plex_nodeport
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-import {
-  to = kubernetes_service_v1.plex_nodeport
-  id = "${var.namespace}/plex-nodeport"
-}
