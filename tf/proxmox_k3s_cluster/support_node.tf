@@ -94,6 +94,8 @@ resource "proxmox_vm_qemu" "k3s-support" {
       k3s_database = var.support_node_settings.db_name
       k3s_user     = var.support_node_settings.db_user
       k3s_password = random_password.k3s-master-db-password.result
+
+      db_buffer_pool = var.support_node_settings.db_buffer_pool
       
       http_proxy  = var.http_proxy
     })

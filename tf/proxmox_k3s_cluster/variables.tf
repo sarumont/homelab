@@ -72,7 +72,11 @@ variable "support_node_settings" {
     db_name        = optional(string, "k3s"),
     db_user        = optional(string, "k3s"),
     network_bridge = optional(string, "vmbr0"),
-    network_tag    = optional(number, 0), 
+    network_tag    = optional(number, 0),
+    // MariaDB innodb_buffer_pool_size, set on VM creation only. About twice
+    // the kine table (120M after an OPTIMIZE TABLE). At 512M, mariadbd was
+    // OOM-killed three times in a day on a 2 GiB VM (sarumont/infra#127)
+    db_buffer_pool = optional(string, "256M"),
   })
 }
 
