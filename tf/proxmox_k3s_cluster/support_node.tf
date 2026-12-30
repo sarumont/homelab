@@ -82,6 +82,12 @@ resource "proxmox_vm_qemu" "k3s-support" {
   sshkeys = file(var.authorized_keys_file)
   nameserver = var.nameserver
 
+  # Keys are only applied at creation; changing them on a live VM is
+  # done by hand, not by re-running cloud-init.
+  lifecycle {
+    ignore_changes = [sshkeys]
+  }
+
   connection {
     type = "ssh"
     user = var.support_node_settings.user

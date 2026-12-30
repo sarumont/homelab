@@ -33,6 +33,12 @@ resource "proxmox_lxc" "container" {
 
   nameserver      = var.nameserver
   ssh_public_keys = file(var.authorized_keys_file)
+
+  # A key change forces replacement of the container; keys are only
+  # applied at creation and changed by hand afterwards.
+  lifecycle {
+    ignore_changes = [ssh_public_keys]
+  }
 }
 
 resource "null_resource" "nfs_feature_flag" {
