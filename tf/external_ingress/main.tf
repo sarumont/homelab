@@ -8,7 +8,7 @@ resource "dnsimple_zone_record" "dns_record" {
   ttl       = "${var.dnsimple_record_ttl}"
 }
 
-resource "kubernetes_namespace" "ns" {
+resource "kubernetes_namespace_v1" "ns" {
   metadata {
     name = var.namespace
   }
@@ -17,7 +17,7 @@ resource "kubernetes_namespace" "ns" {
 resource "kubernetes_service_v1" "external" {
   metadata {
     name      = var.name
-    namespace = kubernetes_namespace.ns.metadata.0.name
+    namespace = kubernetes_namespace_v1.ns.metadata.0.name
   }
 
   spec {
@@ -34,7 +34,7 @@ resource "kubernetes_service_v1" "external" {
 resource "kubernetes_ingress_v1" "external" {
   metadata {
     name      = var.name
-    namespace = kubernetes_namespace.ns.metadata.0.name
+    namespace = kubernetes_namespace_v1.ns.metadata.0.name
     annotations = {
       "cert-manager.io/cluster-issuer"                = var.cluster_issuer
       "nginx.ingress.kubernetes.io/service-upstream"  = "true"
@@ -70,4 +70,9 @@ resource "kubernetes_ingress_v1" "external" {
       }
     }
   }
+}
+
+moved {
+  from = kubernetes_namespace.ns
+  to   = kubernetes_namespace_v1.ns
 }

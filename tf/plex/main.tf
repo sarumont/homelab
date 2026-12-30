@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "ns" {
+resource "kubernetes_namespace_v1" "ns" {
   metadata {
     name = var.namespace
   }
@@ -9,7 +9,7 @@ resource "helm_release" "plex" {
   repository = "oci://oci.trueforge.org/truecharts"
   chart      = "plex"
   version    = var.chart_version
-  namespace  = kubernetes_namespace.ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.ns.metadata.0.name
 
   set = concat(
     [for idx, val in var.nfs_volumes : {
@@ -76,10 +76,10 @@ EOT
   ]
 }
 
-resource "kubernetes_service" "plex_nodeport" {
+resource "kubernetes_service_v1" "plex_nodeport" {
   metadata {
     name = "plex-nodeport"
-    namespace = kubernetes_namespace.ns.metadata.0.name
+    namespace = kubernetes_namespace_v1.ns.metadata.0.name
   }
   spec {
     selector = {
@@ -94,4 +94,24 @@ resource "kubernetes_service" "plex_nodeport" {
       target_port = 32400
     }
   }
+}
+
+moved {
+  from = kubernetes_namespace.ns
+  to   = kubernetes_namespace_v1.ns
+}
+
+# kubernetes_service has no moved support to _v1: forget the old address and
+# adopt the existing object at the new one.
+removed {
+  from = kubernetes_service.plex_nodeport
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+import {
+  to = kubernetes_service_v1.plex_nodeport
+  id = "${var.namespace}/plex-nodeport"
 }

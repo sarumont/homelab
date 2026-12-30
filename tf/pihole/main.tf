@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "pihole_ns" {
+resource "kubernetes_namespace_v1" "pihole_ns" {
   metadata {
     name = "pihole"
   }
@@ -14,7 +14,7 @@ resource "helm_release" "unbound" {
   repository = "https://sarumont.github.io/homelab"
   chart      = "unbound"
   version    = var.unbound_chart_version
-  namespace  = kubernetes_namespace.pihole_ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.pihole_ns.metadata.0.name
   values = [
 <<EOT
 image: 
@@ -35,7 +35,7 @@ resource "helm_release" "pihole" {
   repository = "https://mojo2600.github.io/pihole-kubernetes/"
   chart      = "pihole"
   version    = var.chart_version
-  namespace  = kubernetes_namespace.pihole_ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.pihole_ns.metadata.0.name
 
   # Note that these won't show up in the Web UI, but they will work
   set = concat(
@@ -92,4 +92,9 @@ serviceDhcp:
   enabled: false
 EOT
   ]
+}
+
+moved {
+  from = kubernetes_namespace.pihole_ns
+  to   = kubernetes_namespace_v1.pihole_ns
 }

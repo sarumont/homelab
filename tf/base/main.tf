@@ -32,7 +32,7 @@ resource "kubernetes_manifest" "lb_advertisement" {
 }
 
 # Nginx ingress
-resource "kubernetes_namespace" "ingress_nginx" {
+resource "kubernetes_namespace_v1" "ingress_nginx" {
   metadata {
     name = "ingress-nginx"
   }
@@ -43,7 +43,7 @@ resource "helm_release" "ingress_nginx" {
   repository = "https://kubernetes.github.io/ingress-nginx"
   chart      = "ingress-nginx"
   version    = var.nginx_chart_version
-  namespace  = kubernetes_namespace.ingress_nginx.metadata.0.name
+  namespace  = kubernetes_namespace_v1.ingress_nginx.metadata.0.name
 
   values = [
 <<EOT
@@ -66,7 +66,7 @@ resource "dnsimple_zone_record" "ingress" {
 }
 
 # Nginx ingress -- external traffic
-resource "kubernetes_namespace" "ingress_nginx_external" {
+resource "kubernetes_namespace_v1" "ingress_nginx_external" {
   metadata {
     name = "ingress-nginx-external"
   }
@@ -77,7 +77,7 @@ resource "helm_release" "ingress_nginx_external" {
   repository = "https://kubernetes.github.io/ingress-nginx"
   chart      = "ingress-nginx"
   version    = var.nginx_chart_version
-  namespace  = kubernetes_namespace.ingress_nginx_external.metadata.0.name
+  namespace  = kubernetes_namespace_v1.ingress_nginx_external.metadata.0.name
 
   values = [
 <<EOT
@@ -281,7 +281,7 @@ EOT
 }
 
 # NFD
-resource "kubernetes_namespace" "nfd_ns" {
+resource "kubernetes_namespace_v1" "nfd_ns" {
   metadata {
     name = "node-feature-discovery"
   }
@@ -292,7 +292,7 @@ resource "helm_release" "nfd" {
   repository = "https://kubernetes-sigs.github.io/node-feature-discovery/charts"
   chart      = "node-feature-discovery"
   version    = var.nfd_chart_version
-  namespace  = kubernetes_namespace.nfd_ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.nfd_ns.metadata.0.name
 }
 
 # external hello world
@@ -349,3 +349,17 @@ resource "kubernetes_ingress_v1" "hello_world_ingress_external" {
   }
 }
 
+moved {
+  from = kubernetes_namespace.ingress_nginx
+  to   = kubernetes_namespace_v1.ingress_nginx
+}
+
+moved {
+  from = kubernetes_namespace.ingress_nginx_external
+  to   = kubernetes_namespace_v1.ingress_nginx_external
+}
+
+moved {
+  from = kubernetes_namespace.nfd_ns
+  to   = kubernetes_namespace_v1.nfd_ns
+}

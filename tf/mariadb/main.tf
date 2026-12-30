@@ -3,7 +3,7 @@ resource "random_password" "root_password" {
   special          = false
 }
 
-resource "kubernetes_namespace" "ns" {
+resource "kubernetes_namespace_v1" "ns" {
   metadata {
     name = var.namespace
   }
@@ -11,7 +11,7 @@ resource "kubernetes_namespace" "ns" {
 
 resource "helm_release" "mariadb" {
   name       = var.release_name
-  namespace  = kubernetes_namespace.ns.metadata.0.name
+  namespace  = kubernetes_namespace_v1.ns.metadata.0.name
   chart      = "mariadb"
   repository = "https://charts.bitnami.com/bitnami"
   version    = var.chart_version
@@ -42,4 +42,9 @@ primary:
       memory: 3Gi
 EOT
   ]
+}
+
+moved {
+  from = kubernetes_namespace.ns
+  to   = kubernetes_namespace_v1.ns
 }
