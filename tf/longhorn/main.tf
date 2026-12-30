@@ -7,7 +7,7 @@ resource "helm_release" "longhorn" {
   create_namespace = true
   timeout          = 900
 
-  values = [
+  values = concat([
     <<EOT
 persistence:
   defaultClass: ${var.default_class}
@@ -28,7 +28,7 @@ defaultSettings:
 defaultBackupStore:
   backupTarget: ${var.backup_target == null ? "~" : var.backup_target}
 EOT
-  ]
+  ], var.values)
 }
 
 # Backs up every volume not assigned to another recurring-job group.
