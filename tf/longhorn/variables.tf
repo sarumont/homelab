@@ -26,3 +26,9 @@ variable "backup_retain" {
   type        = number
   default     = 7
 }
+
+variable "values" {
+  description = "Extra raw YAML values for the chart, applied after the module's own (e.g. ingress)"
+  type        = list(string)
+  default     = []
+}
