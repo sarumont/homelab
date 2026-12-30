@@ -41,6 +41,13 @@ Node drain policy is `allow-if-replica-is-stopped`, so drains for reboots don't 
 
 Uptime Kuma notification channels: Home Assistant (a `notify` service, e.g. the mobile app) as the main one, and email as the fallback. Email is attached only to an HTTP monitor on Home Assistant itself, so you still hear about it when the main channel is down. Pass `home_assistant_notification_id` to `uptimekuma_push_monitors`' `notification_ids`. Secrets are write-only and never stored in state (needs OpenTofu 1.11+).
 
+## kured
+
+[kured](https://kured.dev) in `kube-system`. It reboots nodes that have `/var/run/reboot-required` (written by unattended-upgrades), one node at a time, every day between `start_time` and `end_time` in `timezone`. Each node is cordoned and drained before its reboot.
+
+- No drain timeout and no forced reboot. If a PodDisruptionBudget blocks the drain (for example a single-instance CNPG cluster), the node stays cordoned and kured keeps the lock until someone fixes it. The drain doesn't stop at `end_time`.
+- After the rebooted node is uncordoned, kured keeps the lock for `lock_release_delay` (default `1h`). That gives Longhorn time to rebuild replicas before the next node reboots.
+
 # Usage
 
 My (private) IaC repo looks something like this:
